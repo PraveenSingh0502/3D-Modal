@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shopify Storefront Host — Iframe Embed Demo</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+      .host-bar {
+        background: #0f294a;
+        color: #fff;
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .host-bar h1 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .host-controls {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .host-btn {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #fff;
+        padding: 6px 11px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .host-btn:hover {
+        background: rgba(255, 255, 255, 0.24);
+      }
+      .host-grid {
+        max-width: 1540px;
+        margin: 18px auto;
+        padding: 0 18px;
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 16px;
+        align-items: start;
+      }
+      iframe {
+        width: 100%;
+        height: 860px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+      }
+      .event-log {
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 14px;
+      }
+      .event-log h2 {
+        margin: 0 0 8px;
+        font-size: 13px;
+      }
+      .event-log p {
+        margin: 0 0 10px;
+        font-size: 12px;
+        color: #475569;
+      }
+      pre {
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 10px;
+        border-radius: 6px;
+        font-size: 11px;
+        max-height: 680px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      @media (max-width: 1000px) {
+        .host-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="host-bar">
+      <h1>Mock Merchant Storefront (Hosting Configurator via &lt;iframe&gt;)</h1>
+      <div class="host-controls">
+        <button class="host-btn" onclick="pushOptions({ wallPackage: 'back-half-walls', printSide: 'double-sided' })">
+          Host -> Set Back + Half Walls (Double-Sided)
+        </button>
+        <button class="host-btn" onclick="pushOptions({ wallPackage: 'no-walls' })">
+          Host -> Reset No Walls
+        </button>
+        <button class="host-btn" onclick="requestState()">
+          Request Current State
+        </button>
+      </div>
+    </header>
+
+    <main class="host-grid">
+      <iframe
+        id="cfg-frame"
+        src="/?product=canopy-tent-10x10&embed=true"
+        title="Embedded Canopy Configurator"
+      ></iframe>
+
+      <aside class="event-log">
+        <h2>postMessage Bridge Log</h2>
+        <p>Live events emitted from the embedded iframe to this parent storefront:</p>
+        <pre id="log-output">Waiting for CONFIGURATOR_READY...</pre>
+      </aside>
+    </main>
+
+    <script>
+      const frame = document.getElementById('cfg-frame');
+      const logOutput = document.getElementById('log-output');
+      const events = [];
+
+      window.addEventListener('message', (event) => {
+        if (!event.data || event.data.source !== 'mvp-canopy-configurator') return;
+        const summary = {
+          time: new Date().toLocaleTimeString(),
+          type: event.data.type,
+          payload:
+            event.data.type === 'CONFIG_CHANGED'
+              ? {
+                  configId: event.data.payload.config.configId,
+                  selectedOptions: event.data.payload.config.selectedOptions,
+                  quantity: event.data.payload.config.quantity,
+                }
+              : event.data.payload,
+        };
+        events.unshift(summary);
+        logOutput.textContent = JSON.stringify(events.slice(0, 8), null, 2);
+      });
+
+      function pushOptions(selectedOptions) {
+        frame.contentWindow.postMessage(
+          { type: 'SET_OPTIONS', payload: { selectedOptions } },
+          '*',
+        );
+      }
+
+      function requestState() {
+        frame.contentWindow.postMessage({ type: 'REQUEST_STATE' }, '*');
+      }
+    </script>
+  </body>
+</html>
